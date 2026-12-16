@@ -1,46 +1,38 @@
 import 'package:flutter/material.dart';
-import '../../../rescate/domain/entities/mensaje.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../rescate/presentation/widgets/andinista_panel.dart';
-import '../../../rescate/presentation/widgets/aviso_alerta_rescatista.dart';
-import '../../../rescate/presentation/widgets/chat_panel.dart';
-import '../../../rescate/presentation/widgets/clima_card.dart';
 import '../../../rescate/presentation/widgets/mapa_rescatista_panel.dart';
 import '../../domain/entities/rol.dart';
+import 'inicio_page.dart';
 
 class PantallaRolPage extends StatelessWidget {
-  const PantallaRolPage({super.key, required this.rol});
-
   final Rol rol;
 
-  String get _titulo => switch (rol) {
-        Rol.andinista => 'Andinista',
-        Rol.rescatista => 'Rescatista',
-      };
+  const PantallaRolPage({
+    super.key,
+    required this.rol,
+  });
+
+  void _cambiarRol(BuildContext context) {
+    Navigator.pushReplacement(
+      context,
+      PageRouteBuilder(
+        pageBuilder: (_, _, _) => const InicioPage(),
+        transitionDuration: Duration.zero,
+        reverseTransitionDuration: Duration.zero,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(_titulo),
-        actions: [
-          TextButton(
-            onPressed: () =>
-                Navigator.of(context).popUntil((ruta) => ruta.isFirst),
-            child: const Text('Salir'),
-          ),
-        ],
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        child: rol == Rol.andinista
+            ? AndinistaPanel(onCambiarRol: () => _cambiarRol(context))
+            : MapaRescatistaPanel(onCambiarRol: () => _cambiarRol(context)),
       ),
-      body: switch (rol) {
-        Rol.andinista => const AndinistaPanel(),
-        Rol.rescatista => const Column(
-            children: [
-              AvisoAlertaRescatista(),
-              Expanded(flex: 2, child: MapaRescatistaPanel()),
-              ClimaCard(),
-              Expanded(flex: 3, child: ChatPanel(emisor: Emisor.rescatista)),
-            ],
-          ),
-      },
     );
   }
 }

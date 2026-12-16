@@ -15,18 +15,19 @@ class _InicioPageState extends State<InicioPage> {
   Rol _rolSeleccionado = Rol.andinista;
 
   void _ingresarAlOperativo() {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => PantallaRolPage(rol: _rolSeleccionado),
+    Navigator.pushReplacement(
+      context,
+      PageRouteBuilder(
+        pageBuilder: (_, _, _) => PantallaRolPage(rol: _rolSeleccionado),
+        transitionDuration: Duration.zero,
+        reverseTransitionDuration: Duration.zero,
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final screenWidth = MediaQuery.sizeOf(context).width;
-    // Escalado proporcional seguro para pantallas compactas (360dp, ej. Redmi 9C)
-    final isCompact = screenWidth <= 360;
+    final isCompact = MediaQuery.sizeOf(context).width <= 360;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -49,12 +50,8 @@ class _InicioPageState extends State<InicioPage> {
                       ),
                       child: Column(
                         children: [
-                          // Barra superior de estado satelital
                           _buildSatelliteHeader(),
-
                           const Spacer(flex: 2),
-
-                          // Logotipo montaña + antena neón
                           SizedBox(
                             width: isCompact ? 156 : 180,
                             height: isCompact ? 96 : 112,
@@ -62,10 +59,7 @@ class _InicioPageState extends State<InicioPage> {
                               painter: MountainBeaconPainter(),
                             ),
                           ),
-
                           const SizedBox(height: 14),
-
-                          // Título principal
                           Text(
                             'RESCATE ANDES',
                             textAlign: TextAlign.center,
@@ -77,10 +71,7 @@ class _InicioPageState extends State<InicioPage> {
                               height: 1.1,
                             ),
                           ),
-
                           const SizedBox(height: 6),
-
-                          // Subtítulo
                           Text(
                             'MONITOREO Y AUXILIO EN MONTAÑA',
                             textAlign: TextAlign.center,
@@ -91,10 +82,7 @@ class _InicioPageState extends State<InicioPage> {
                               letterSpacing: 1.1,
                             ),
                           ),
-
                           const SizedBox(height: 14),
-
-                          // Cápsula de volcanes monitoreados
                           Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 18,
@@ -117,10 +105,7 @@ class _InicioPageState extends State<InicioPage> {
                               ),
                             ),
                           ),
-
                           const Spacer(flex: 2),
-
-                          // Etiqueta de selección de rol
                           const Text(
                             'Selecciona tu rol',
                             style: TextStyle(
@@ -130,10 +115,7 @@ class _InicioPageState extends State<InicioPage> {
                               letterSpacing: 0.2,
                             ),
                           ),
-
                           const SizedBox(height: 16),
-
-                          // Tarjetas de selección de rol
                           Row(
                             children: [
                               Expanded(
@@ -165,18 +147,47 @@ class _InicioPageState extends State<InicioPage> {
                               ),
                             ],
                           ),
-
                           const Spacer(flex: 2),
-
-                          // Botón principal CTA estático con degradado neón
-                          _PrimaryOperativoButton(
-                            onPressed: _ingresarAlOperativo,
-                            isCompact: isCompact,
+                          GestureDetector(
+                            onTap: _ingresarAlOperativo,
+                            child: Container(
+                              width: double.infinity,
+                              height: isCompact ? 50 : 54,
+                              decoration: BoxDecoration(
+                                gradient: AppColors.brandGradient,
+                                borderRadius: BorderRadius.circular(28),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: AppColors.neonPink
+                                        .withValues(alpha: 0.30),
+                                    blurRadius: 18,
+                                    offset: const Offset(0, 6),
+                                  ),
+                                ],
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    'INGRESAR AL OPERATIVO',
+                                    style: TextStyle(
+                                      color: AppColors.textPrimary,
+                                      fontSize: isCompact ? 14 : 15,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: 0.9,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  const Icon(
+                                    Icons.arrow_forward_rounded,
+                                    color: AppColors.textPrimary,
+                                    size: 20,
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
-
                           const SizedBox(height: 18),
-
-                          // Pie de página técnico
                           const Text(
                             'Conexión satelital activa • Refugios CNT + Starlink',
                             textAlign: TextAlign.center,
@@ -186,7 +197,6 @@ class _InicioPageState extends State<InicioPage> {
                               fontWeight: FontWeight.w500,
                             ),
                           ),
-
                           const SizedBox(height: 4),
                         ],
                       ),
@@ -279,7 +289,6 @@ class _RoleSelectionCard extends StatelessWidget {
         ),
         child: Stack(
           children: [
-            // Indicador circular en esquina superior derecha cuando está seleccionado
             if (isSelected)
               Positioned(
                 top: 0,
@@ -333,58 +342,6 @@ class _RoleSelectionCard extends StatelessWidget {
                   ),
                 ),
               ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _PrimaryOperativoButton extends StatelessWidget {
-  final VoidCallback onPressed;
-  final bool isCompact;
-
-  const _PrimaryOperativoButton({
-    required this.onPressed,
-    required this.isCompact,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onPressed,
-      child: Container(
-        width: double.infinity,
-        height: isCompact ? 50 : 54,
-        decoration: BoxDecoration(
-          gradient: AppColors.brandGradient,
-          borderRadius: BorderRadius.circular(28),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.neonPink.withValues(alpha: 0.30),
-              blurRadius: 18,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              'INGRESAR AL OPERATIVO',
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: isCompact ? 14 : 15,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.9,
-              ),
-            ),
-            const SizedBox(width: 8),
-            const Icon(
-              Icons.arrow_forward_rounded,
-              color: AppColors.textPrimary,
-              size: 20,
             ),
           ],
         ),
