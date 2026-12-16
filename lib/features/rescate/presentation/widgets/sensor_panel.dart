@@ -1,194 +1,369 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../roles/presentation/pages/andes_graphics.dart';
 
-import '../../data/services/sensor_plus_aceleration.dart';
-import '../../data/services/simulador_aceleracion.dart';
-import '../../domain/entities/evento.dart';
-import '../../domain/entities/lectura_aceleracion.dart';
-import '../../domain/services/sensor_aceleration.dart';
-import '../../domain/usecases/detectar_caida.dart';
-import '../../domain/usecases/gestionar_alerta.dart';
+class PrecisionGpsInsuficientePanel extends StatefulWidget {
+  final VoidCallback onRecalibrarSensores;
+  final VoidCallback onContinuarConGpsEstimado;
 
-class SensorPanel extends StatefulWidget {
-  const SensorPanel({super.key, required this.alerta});
-
-  final GestionarAlerta alerta;
+  const PrecisionGpsInsuficientePanel({
+    super.key,
+    required this.onRecalibrarSensores,
+    required this.onContinuarConGpsEstimado,
+  });
 
   @override
-  State<SensorPanel> createState() => _SensorPanelState();
+  State<PrecisionGpsInsuficientePanel> createState() =>
+      _PrecisionGpsInsuficientePanelState();
 }
 
-class _SensorPanelState extends State<SensorPanel> {
-  late final SensorAceleracion _real;
-  late final SimuladorAceleracion _simulador;
-  StreamSubscription<LecturaAceleracion>? _suscripcionDetector;
-  bool _usarSimulador = false;
-  double _magnitud = 9.8;
+class _PrecisionGpsInsuficientePanelState
+    extends State<PrecisionGpsInsuficientePanel> {
+  int _precisionActualMetros = 124;
+  int _satelitesVisibles = 2;
 
-  @override
-  void initState() {
-    super.initState();
-    _real = SensorsPlusAceleracion();
-    _simulador = SimuladorAceleracionImpl();
-    _conectarDetector();
-  }
-
-  @override
-  void dispose() {
-    _suscripcionDetector?.cancel();
-    _simulador.detener();
-    _real.detener();
-    super.dispose();
-  }
-
-  SensorAceleracion get _sensorActivo => _usarSimulador ? _simulador : _real;
-
-  /// Escucha la fuente activa y avisa a la alerta cuando se reconoce una caída.
-  void _conectarDetector() {
-    _suscripcionDetector?.cancel();
-    final sensor = _sensorActivo;
-    final detector = DetectorCaida();
-
-    _suscripcionDetector = sensor.lecturas.listen((lectura) {
-      if (detector.procesar(lectura)) {
-        widget.alerta.posibleCaida(sensor.fuente);
-      }
+  void _recalibrar() {
+    setState(() {
+      _precisionActualMetros = 68;
+      _satelitesVisibles = 4;
     });
-  }
-
-  void _cambiarFuente(bool usarSimulador) {
-    setState(() => _usarSimulador = usarSimulador);
-    _conectarDetector();
-  }
-
-  void _cambiarMagnitud(double valor) {
-    setState(() => _magnitud = valor);
-    _simulador.fijarMagnitud(valor);
+    widget.onRecalibrarSensores();
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        backgroundColor: AppColors.surfaceCard,
+        behavior: SnackBarBehavior.floating,
+        content: Text(
+          'Brújula y barómetro recalibrados. Buscando constelación GNSS...',
+          style: TextStyle(color: AppColors.textPrimary),
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        SwitchListTile(
-          title: const Text('Usar simulador'),
-          value: _usarSimulador,
-          onChanged: _cambiarFuente,
-        ),
-        Expanded(
-          child: _LecturaView(
-            key: ValueKey(_sensorActivo.fuente),
-            sensor: _sensorActivo,
+    final isCompact = MediaQuery.sizeOf(context).width <= 360;
+
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: CustomPaint(
+        painter: const TopographicBackgroundPainter(),
+        child: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              return SingleChildScrollView(
+                physics: const ClampingScrollPhysics(),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                  child: IntrinsicHeight(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: isCompact ? 16.0 : 22.0,
+                        vertical: 14.0,
+                      ),
+                      child: Column(
+                        children: [
+                          // Encabezado superior con badge de advertencia ámbar
+                          _buildWeakGpsHeader(isCompact),
+
+                          const Spacer(),
+
+                          // Tarjeta modal de error de precisión GPS
+                          Container(
+                            width: double.infinity,
+                            padding: EdgeInsets.symmetric(
+                              horizontal: isCompact ? 18 : 22,
+                              vertical: isCompact ? 24 : 28,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.surfaceCard.withValues(alpha: 0.96),
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                color: AppColors.neonAmber,
+                                width: 1.5,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: AppColors.neonAmber
+                                      .withValues(alpha: 0.22),
+                                  blurRadius: 22,
+                                ),
+                              ],
+                            ),
+                            child: Column(
+                              children: [
+                                // Ícono de satélite bloqueado en ámbar neón
+                                Container(
+                                  width: 64,
+                                  height: 64,
+                                  decoration: BoxDecoration(
+                                    color: AppColors.neonAmber
+                                        .withValues(alpha: 0.14),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(
+                                    Icons.satellite_alt_rounded,
+                                    color: AppColors.neonAmber,
+                                    size: 36,
+                                  ),
+                                ),
+
+                                const SizedBox(height: 18),
+
+                                Text(
+                                  'PRECISIÓN GPS\nINSUFICIENTE',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: AppColors.neonAmber,
+                                    fontSize: isCompact ? 21 : 23,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 0.8,
+                                    height: 1.15,
+                                  ),
+                                ),
+
+                                const SizedBox(height: 12),
+
+                                Text(
+                                  'Señal bloqueada por relieve de montaña\n(Error ±120 m). Muévete a un área\ndespejada para fijar coordenadas.',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: AppColors.textSecondary,
+                                    fontSize: isCompact ? 12.5 : 13.5,
+                                    height: 1.4,
+                                  ),
+                                ),
+
+                                const SizedBox(height: 20),
+
+                                // Métricas de precisión actual y satélites
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    _buildGpsStat(
+                                      title: 'Precisión actual: ±$_precisionActualMetros m',
+                                      subtitle: '(Requerido: <15 m)',
+                                    ),
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                      ),
+                                      child: Container(
+                                        width: 4,
+                                        height: 4,
+                                        decoration: const BoxDecoration(
+                                          color: AppColors.textMuted,
+                                          shape: BoxShape.circle,
+                                        ),
+                                      ),
+                                    ),
+                                    _buildGpsStat(
+                                      title: 'Satélites:',
+                                      subtitle: '$_satelitesVisibles visibles',
+                                    ),
+                                  ],
+                                ),
+
+                                const SizedBox(height: 22),
+
+                                // Botón primario: RECALIBRAR SENSORES
+                                GestureDetector(
+                                  onTap: _recalibrar,
+                                  child: Container(
+                                    width: double.infinity,
+                                    height: isCompact ? 46 : 50,
+                                    decoration: BoxDecoration(
+                                      gradient: const LinearGradient(
+                                        colors: [
+                                          AppColors.neonOrange,
+                                          AppColors.neonAmber,
+                                        ],
+                                      ),
+                                      borderRadius: BorderRadius.circular(14),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: AppColors.neonAmber
+                                              .withValues(alpha: 0.28),
+                                          blurRadius: 14,
+                                          offset: const Offset(0, 4),
+                                        ),
+                                      ],
+                                    ),
+                                    child: Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        const Icon(
+                                          Icons.explore_outlined,
+                                          color: AppColors.textPrimary,
+                                          size: 20,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Text(
+                                          'RECALIBRAR SENSORES',
+                                          style: TextStyle(
+                                            color: AppColors.textPrimary,
+                                            fontSize: isCompact ? 13 : 14,
+                                            fontWeight: FontWeight.w700,
+                                            letterSpacing: 0.6,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+
+                                const SizedBox(height: 12),
+
+                                // Botón secundario: CONTINUAR CON GPS ESTIMADO
+                                GestureDetector(
+                                  onTap: widget.onContinuarConGpsEstimado,
+                                  child: Container(
+                                    width: double.infinity,
+                                    height: isCompact ? 44 : 48,
+                                    decoration: BoxDecoration(
+                                      color: AppColors.background,
+                                      borderRadius: BorderRadius.circular(14),
+                                      border: Border.all(
+                                        color: AppColors.neonAmber
+                                            .withValues(alpha: 0.55),
+                                        width: 1.2,
+                                      ),
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: Text(
+                                      'CONTINUAR CON GPS ESTIMADO',
+                                      style: TextStyle(
+                                        color: AppColors.neonAmber,
+                                        fontSize: isCompact ? 12 : 13,
+                                        fontWeight: FontWeight.w700,
+                                        letterSpacing: 0.5,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+
+                          const Spacer(),
+
+                          // Pie de modo degradado
+                          const Text(
+                            'Modo degradado activo • Operativo Cotopaxi',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: AppColors.textMuted,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+
+                          const SizedBox(height: 4),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
           ),
         ),
-        _ControlesSimulador(
-          activo: _usarSimulador,
-          simulador: _simulador,
-          magnitud: _magnitud,
-          alCambiar: _cambiarMagnitud,
+      ),
+    );
+  }
+
+  Widget _buildWeakGpsHeader(bool isCompact) {
+    return Row(
+      children: [
+        const SizedBox(
+          width: 30,
+          height: 30,
+          child: CustomPaint(
+            painter: RescatistaIconPainter(color: AppColors.neonAmber),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'GUARDIA RESCATE',
+                style: TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: isCompact ? 14 : 15.5,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.5,
+                ),
+              ),
+              const Text(
+                'Operativo Cotopaxi & Chimborazo',
+                style: TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 11,
+                ),
+              ),
+            ],
+          ),
+        ),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            color: AppColors.neonAmber.withValues(alpha: 0.16),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: AppColors.neonAmber.withValues(alpha: 0.75),
+              width: 1.1,
+            ),
+          ),
+          child: const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.warning_amber_rounded,
+                color: AppColors.neonAmber,
+                size: 14,
+              ),
+              SizedBox(width: 4),
+              Text(
+                'GPS Débil',
+                style: TextStyle(
+                  color: AppColors.neonAmber,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
         ),
       ],
     );
   }
-}
 
-/// Muestra la lectura actual y la fuente. No sabe qué sensor se eligió.
-class _LecturaView extends StatefulWidget {
-  const _LecturaView({super.key, required this.sensor});
-
-  final SensorAceleracion sensor;
-
-  @override
-  State<_LecturaView> createState() => _LecturaViewState();
-}
-
-class _LecturaViewState extends State<_LecturaView> {
-  late final Stream<LecturaAceleracion> _flujo;
-
-  @override
-  void initState() {
-    super.initState();
-    _flujo = widget.sensor.lecturas;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final tema = Theme.of(context);
-    final esReal = widget.sensor.fuente == FuenteLectura.real;
-
-    return StreamBuilder<LecturaAceleracion>(
-      stream: _flujo,
-      builder: (context, snapshot) {
-        final lectura = snapshot.data;
-        return Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Chip(
-                avatar: Icon(
-                  esReal ? Icons.sensors : Icons.science,
-                  size: 18,
-                ),
-                label: Text(esReal ? 'LECTURA REAL' : 'LECTURA SIMULADA'),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                lectura == null
-                    ? 'Esperando lecturas…'
-                    : '${lectura.magnitud.toStringAsFixed(2)} m/s²',
-                style: tema.textTheme.headlineMedium,
-              ),
-              if (lectura != null)
-                Text(
-                  'x ${lectura.x.toStringAsFixed(2)}  '
-                  'y ${lectura.y.toStringAsFixed(2)}  '
-                  'z ${lectura.z.toStringAsFixed(2)}',
-                  style: tema.textTheme.bodySmall,
-                ),
-            ],
+  Widget _buildGpsStat({
+    required String title,
+    required String subtitle,
+  }) {
+    return Column(
+      children: [
+        Text(
+          title,
+          style: const TextStyle(
+            color: AppColors.textSecondary,
+            fontSize: 11.5,
           ),
-        );
-      },
-    );
-  }
-}
-
-class _ControlesSimulador extends StatelessWidget {
-  const _ControlesSimulador({
-    required this.activo,
-    required this.simulador,
-    required this.magnitud,
-    required this.alCambiar,
-  });
-
-  final bool activo;
-  final SimuladorAceleracion simulador;
-  final double magnitud;
-  final ValueChanged<double> alCambiar;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text('Magnitud simulada: ${magnitud.toStringAsFixed(1)} m/s²'),
-          Slider(
-            min: 0,
-            max: 40,
-            value: magnitud,
-            onChanged: activo ? alCambiar : null,
+        ),
+        const SizedBox(height: 3),
+        Text(
+          subtitle,
+          style: const TextStyle(
+            color: AppColors.textPrimary,
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
           ),
-          FilledButton.icon(
-            onPressed: activo ? () => simulador.simularCaida() : null,
-            icon: const Icon(Icons.warning_amber),
-            label: const Text('Simular caída'),
-          ),
-          const SizedBox(height: 8),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
