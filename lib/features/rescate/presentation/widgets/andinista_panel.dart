@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/app_theme.dart';
+import '../../domain/entities/mensaje.dart';
 import '../../../roles/presentation/pages/andes_graphics.dart';
+import 'chat_panel.dart';
 
 class AndinistaPanel extends StatefulWidget {
   final VoidCallback onCambiarRol;
 
-  const AndinistaPanel({
-    super.key,
-    required this.onCambiarRol,
-  });
+  const AndinistaPanel({super.key, required this.onCambiarRol});
 
   @override
   State<AndinistaPanel> createState() => _AndinistaPanelState();
@@ -100,8 +100,9 @@ class _AndinistaPanelState extends State<AndinistaPanel> {
                             borderRadius: BorderRadius.circular(26),
                             boxShadow: [
                               BoxShadow(
-                                color:
-                                    AppColors.neonPink.withValues(alpha: 0.28),
+                                color: AppColors.neonPink.withValues(
+                                  alpha: 0.28,
+                                ),
                                 blurRadius: 16,
                                 offset: const Offset(0, 5),
                               ),
@@ -127,6 +128,14 @@ class _AndinistaPanelState extends State<AndinistaPanel> {
                               ),
                             ],
                           ),
+                        ),
+                      ),
+                      const SizedBox(height: 22),
+                      SizedBox(
+                        height: isCompact ? 390 : 410,
+                        child: const ChatPanel(
+                          emisor: Emisor.andinista,
+                          embedded: true,
                         ),
                       ),
                       const SizedBox(height: 14),

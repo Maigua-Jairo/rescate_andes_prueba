@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/app_theme.dart';
+import '../../domain/entities/mensaje.dart';
 import '../../../roles/presentation/pages/andes_graphics.dart';
 import 'chat_panel.dart';
 
@@ -27,7 +29,7 @@ class _MapaRescatistaPanelState extends State<MapaRescatistaPanel> {
     Navigator.push(
       context,
       PageRouteBuilder(
-        pageBuilder: (_, __, ___) => const ChatPanel(),
+        pageBuilder: (_, _, _) => const ChatPanel(emisor: Emisor.rescatista),
         transitionDuration: Duration.zero,
         reverseTransitionDuration: Duration.zero,
       ),
@@ -83,8 +85,10 @@ class _MapaRescatistaPanelState extends State<MapaRescatistaPanel> {
                 ),
               ),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
                 decoration: BoxDecoration(
                   color: const Color(0xFF132E2A),
                   borderRadius: BorderRadius.circular(14),
@@ -121,7 +125,8 @@ class _MapaRescatistaPanelState extends State<MapaRescatistaPanel> {
             children: [
               // Aquí se renderiza tu mapa original sin alteraciones
               Positioned.fill(
-                child: widget.mapaOriginal ??
+                child:
+                    widget.mapaOriginal ??
                     Container(
                       color: AppColors.background,
                       alignment: Alignment.center,
@@ -184,3 +189,173 @@ class _MapaRescatistaPanelState extends State<MapaRescatistaPanel> {
               ),
               const SizedBox(width: 8),
               Expanded(
+                child: Text(
+                  'Alerta recibida • Sector Yanasacha',
+                  style: TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: isCompact ? 12.5 : 13.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              GestureDetector(
+                onTap: () => setState(() => _alertaVisible = false),
+                child: const Icon(
+                  Icons.close_rounded,
+                  color: AppColors.textMuted,
+                  size: 18,
+                ),
+              ),
+            ],
+          ),
+          const Padding(
+            padding: EdgeInsets.only(left: 28, top: 2, bottom: 10),
+            child: Text(
+              'Distancia: 1.4 km • Andinista en peligro',
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+            ),
+          ),
+          Row(
+            children: [
+              Expanded(
+                child: GestureDetector(
+                  onTap: _abrirChatGuardia,
+                  child: Container(
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: AppColors.background,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: AppColors.borderSubtle),
+                    ),
+                    child: const Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.reply_rounded,
+                          color: AppColors.neonCoral,
+                          size: 16,
+                        ),
+                        SizedBox(width: 6),
+                        Text(
+                          'Responder',
+                          style: TextStyle(
+                            color: AppColors.textPrimary,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: GestureDetector(
+                  onTap: () {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        backgroundColor: AppColors.surfaceCard,
+                        behavior: SnackBarBehavior.floating,
+                        content: Text(
+                          'Ruta trazada hacia Sector Yanasacha (1.4 km)',
+                          style: TextStyle(color: AppColors.textPrimary),
+                        ),
+                      ),
+                    );
+                  },
+                  child: Container(
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: AppColors.neonPink.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: AppColors.neonPink.withValues(alpha: 0.7),
+                      ),
+                    ),
+                    child: const Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.near_me_outlined,
+                          color: AppColors.neonCoral,
+                          size: 16,
+                        ),
+                        SizedBox(width: 6),
+                        Text(
+                          'Navegar',
+                          style: TextStyle(
+                            color: AppColors.textPrimary,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildGuardChatPreview(bool isCompact) {
+    return GestureDetector(
+      onTap: _abrirChatGuardia,
+      child: Container(
+        padding: EdgeInsets.symmetric(
+          horizontal: isCompact ? 12 : 14,
+          vertical: 12,
+        ),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceCard.withValues(alpha: 0.96),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppColors.borderSubtle, width: 1.1),
+        ),
+        child: Row(
+          children: [
+            const Icon(
+              Icons.chat_bubble_outline_rounded,
+              color: AppColors.textSecondary,
+              size: 20,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Chat de Guardia • 4 activos',
+                    style: TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Equipo Alfa en camino hacia Yanasacha...',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: isCompact ? 11.5 : 12,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(
+              Icons.chevron_right_rounded,
+              color: AppColors.textSecondary,
+              size: 22,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
